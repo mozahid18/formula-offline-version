@@ -1,22 +1,38 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/markdown_math.dart';
 import '../../core/math_text.dart';
+import '../home/home_screen.dart' show localStreakProvider;
 import 'exam_models.dart';
 
-class ExamResultScreen extends StatefulWidget {
+class ExamResultScreen extends ConsumerStatefulWidget {
   final ExamResult result;
   const ExamResultScreen({super.key, required this.result});
 
   @override
-  State<ExamResultScreen> createState() => _ExamResultScreenState();
+  ConsumerState<ExamResultScreen> createState() => _ExamResultScreenState();
 }
 
-class _ExamResultScreenState extends State<ExamResultScreen> {
+class _ExamResultScreenState extends ConsumerState<ExamResultScreen> {
   String _filter = 'all';
   static const _labels = ["ক", "খ", "গ", "ঘ", "ঙ", "চ", "ছ", "জ", "ঝ", "ঞ"];
+  bool _navigating = false;
+
+  Future<void> _navigateHome() async {
+    if (_navigating) return;
+    _navigating = true;
+    ref.invalidate(localStreakProvider);
+    try {
+      await ref.read(localStreakProvider.future);
+    } catch (e) {
+      debugPrint('Streak refresh failed: $e');
+    }
+    if (!mounted) return;
+    context.go('/home');
+  }
 
   List<QuestionResult> get _filtered {
     switch (_filter) {
@@ -71,8 +87,7 @@ class _ExamResultScreenState extends State<ExamResultScreen> {
               ),
               Flexible(
                 child: SingleChildScrollView(
-                  padding:
-                      const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   child: MarkdownMathWidget(
                     rawMarkdownData: text,
                     baseTextStyle: const TextStyle(
@@ -95,7 +110,7 @@ class _ExamResultScreenState extends State<ExamResultScreen> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) context.go('/home');
+        if (!didPop) _navigateHome();
       },
       child: Scaffold(
         backgroundColor: const Color(0xFFF0F4F8),
@@ -109,7 +124,7 @@ class _ExamResultScreenState extends State<ExamResultScreen> {
                 leading: IconButton(
                   icon: const Icon(Icons.arrow_back_rounded,
                       color: Color(0xFF1E293B)),
-                  onPressed: () => context.go('/home'),
+                  onPressed: _navigateHome,
                 ),
                 title: const Text(
                   'পরীক্ষার ফলাফল',
@@ -134,7 +149,7 @@ class _ExamResultScreenState extends State<ExamResultScreen> {
                   child: SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: () => context.go('/home'),
+                      onPressed: _navigateHome,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF10B981),
                         foregroundColor: Colors.white,
