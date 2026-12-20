@@ -1,0 +1,142 @@
+# ============================================================
+# Formula App — Offline Version
+# ------------------------------------------------------------
+# Pure offline Question Bank application.
+# All data is bundled in `assets/questionbank/*.json.gz`
+# and seeded into SQLite on first launch.
+#
+# No backend, no authentication, no network calls.
+# ============================================================
+
+name: formula
+description: Formula App — Offline Question Bank
+publish_to: 'none'
+
+# Semantic version:  MAJOR.MINOR.PATCH+BUILD
+# Bump BUILD (+N) for every release / APK upload.
+version: 1.0.0+1
+
+# Dart SDK constraint.
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+# ------------------------------------------------------------
+# Runtime dependencies
+# ------------------------------------------------------------
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # ---- State management ----
+  # HomeScreen uses ConsumerWidget + FutureProvider.
+  # main.dart wraps app in ProviderScope.
+  flutter_riverpod: ^2.5.1
+
+  # ---- Routing ----
+  # Navigation via GoRouter: /intro, /home, /books,
+  # /books/:category/:institute/qb-selection, /qb-questions.
+  go_router: ^14.0.0
+
+  # ---- Local persistence (SharedPreferences) ----
+  # Used for:
+  #   - intro_seen flag
+  #   - per-institute seed fingerprints (change detection)
+  #   - books.json metadata cache
+  #   - local streak data
+  shared_preferences: ^2.3.2
+
+  # ---- Local database (SQLite) ----
+  # Offline questions table + queries + seeding.
+  sqflite: ^2.3.0
+
+  # Cross-platform path join for DB location.
+  path: ^1.9.0
+
+  # ---- UI & theming ----
+  # Hind Siliguri Bengali font.
+  google_fonts: ^6.1.0
+
+  # Subject icons, chevrons, arrows, lightbulb, etc.
+  font_awesome_flutter: ^10.7.0
+
+  # ---- Media & animation ----
+  # marks_up.json, marks_down.json, streak_flame.json.
+  # All have errorBuilder fallbacks if missing.
+  lottie: ^3.1.1
+
+  # Book cover images + inline markdown images.
+  # Falls back gracefully via errorWidget when offline.
+  cached_network_image: ^3.4.1
+
+  # ---- Math & markdown rendering ----
+  # LaTeX math via `$...$` / `$$...$$` in questions.
+  flutter_math_fork: ^0.7.3
+
+  # Markdown rendering for AI explanation sheet.
+  flutter_markdown: ^0.7.3
+  markdown: ^7.3.1
+
+  # ---- Utilities ----
+  # External link handling in MarkdownMathWidget.
+  url_launcher: ^6.2.5
+
+# ------------------------------------------------------------
+# Development-only dependencies
+# (not bundled into the release APK)
+# ------------------------------------------------------------
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  # Lint rules — see analysis_options.yaml.
+  flutter_lints: ^3.0.0
+
+  # Generates Android launcher icon from assets/logo/app_logo.png.
+  # Run: dart run flutter_launcher_icons
+  flutter_launcher_icons: ^0.13.1
+
+# ------------------------------------------------------------
+# Flutter configuration
+# ------------------------------------------------------------
+flutter:
+  uses-material-design: true
+
+  # Asset directories — EVERY file inside these folders is
+  # bundled into the APK automatically.
+  assets:
+    # Intro screen image (optional — fallback icon if missing).
+    - assets/images/
+
+    # App launcher icon source (required by flutter_launcher_icons).
+    - assets/logo/
+
+    # Lottie animation JSONs (optional — each has errorBuilder).
+    - assets/lottie/
+
+    # 🔴 REQUIRED — question bank data.
+    #    Place one or more `*.json.gz` files here
+    #    (filename = institute code, e.g. RU.json.gz → "RU").
+    #    Optionally add `books.json` for pretty display names.
+    - assets/questionbank/
+
+  # No custom fonts — google_fonts fetches at runtime
+  # OR falls back to system font when offline (automatic).
+  # If you want strictly offline fonts, download Hind Siliguri
+  # and add under `fonts:` block below (uncomment).
+  #
+  # fonts:
+  #   - family: HindSiliguri
+  #     fonts:
+  #       - asset: assets/fonts/HindSiliguri-Regular.ttf
+  #       - asset: assets/fonts/HindSiliguri-Bold.ttf
+  #         weight: 700
+
+# ------------------------------------------------------------
+# Launcher icon configuration
+# ------------------------------------------------------------
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/logo/app_logo.png"
+  # adaptive_icon_background: "#6366F1"
+  # adaptive_icon_foreground: "assets/logo/app_logo.png"
