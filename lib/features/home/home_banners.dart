@@ -1,132 +1,152 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 
-class BannerStrip extends StatelessWidget {
+import 'home_screen.dart' show localStreakProvider;
+
+class BannerStrip extends ConsumerStatefulWidget {
   final double screenWidth;
   const BannerStrip({super.key, required this.screenWidth});
 
   @override
+  ConsumerState<BannerStrip> createState() => _BannerStripState();
+}
+
+class _BannerStripState extends ConsumerState<BannerStrip> {
+  late final PageController _controller;
+  Timer? _timer;
+  static const int _initialPage = 10000;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = PageController(initialPage: _initialPage);
+    _timer = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (mounted && _controller.hasClients) {
+        _controller.nextPage(
+          duration: const Duration(milliseconds: 600),
+          curve: Curves.easeInOutCubic,
+        );
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    const banners = [
-      (
-        titleSmall: 'সম্পূর্ণ প্রশ্নব্যাংক',
-        titleBig: 'এখনই\nপড়া শুরু করো',
-        buttonText: 'যাও →',
-        route: '/books',
-      ),
-      (
-        titleSmall: 'প্রতিদিন প্র্যাকটিস',
-        titleBig: 'স্ট্রিক\nবজায় রাখো',
-        buttonText: 'দেখো →',
-        route: '/weekly-streak',
-      ),
-    ];
+    final streakAsync = ref.watch(localStreakProvider);
+    final streakCount = streakAsync.when(
+      data: (d) => d.streakCount,
+      loading: () => 0,
+      error: (_, __) => 0,
+    );
+    final isActive = streakAsync.when(
+      data: (d) => d.isStreakToday,
+      loading: () => false,
+      error: (_, __) => false,
+    );
 
     return SizedBox(
-      height: 129,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        padding: EdgeInsets.zero,
-        itemCount: banners.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 14),
+      height: widget.screenWidth > 400 ? 115 : 110,
+      child: PageView.builder(
+        controller: _controller,
         itemBuilder: (context, index) {
-          final b = banners[index];
-          return GestureDetector(
-            onTap: () => context.push(b.route),
-            child: SizedBox(
-              width: screenWidth * 0.88,
-              child: BannerCard(
-                titleSmall: b.titleSmall,
-                titleBig: b.titleBig,
-                buttonText: b.buttonText,
-              ),
-            ),
-          );
+          if (index % 2 == 0) {
+            return _StreakBanner(streakCount: streakCount, isActive: isActive);
+          }
+          return const _ExamBanner();
         },
       ),
     );
   }
 }
 
-class BannerCard extends StatelessWidget {
-  final String titleSmall;
-  final String titleBig;
-  final String buttonText;
-  const BannerCard({
-    super.key,
-    required this.titleSmall,
-    required this.titleBig,
-    required this.buttonText,
-  });
+class _StreakBanner extends StatelessWidget {
+  final int streakCount;
+  final bool isActive;
+  const _StreakBanner({required this.streakCount, required this.isActive});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(30),
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFF5CA8), Color(0xFFFF7F50), Color(0xFFFFB347)],
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 25,
-            offset: Offset(0, 10),
+    final title = streakCount == 0
+        ? 'আজ স্ট্রিক শুরু করো!'
+        : '$streakCount দিনের স্ট্রিক!';
+    final subtitle = streakCount == 0
+        ? 'প্রতিদিন পরীক্ষা দাও'
+        : isActive
+            ? 'আজকের স্ট্রিক সম্পন্ন ✓'
+            : 'পরীক্ষা দিয়ে স্ট্রিক বাড়াও';
+
+    return GestureDetector(
+      onTap: () => context.push('/weekly-streak'),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFFF97316), Color(0xFFEA580C)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         child: Row(
           children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.25),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Center(
+                child: Icon(
+                  Icons.local_fire_department_rounded,
+                  size: 30,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    titleSmall,
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
                       color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      height: 1.2,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    titleBig,
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      height: 1.15,
-                      letterSpacing: -0.2,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      buttonText,
-                      style: const TextStyle(
-                        color: Color(0xFF8A1F68),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.white70,
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 12),
-            const _BannerArt(),
+            const Icon(Icons.arrow_forward_rounded,
+                color: Colors.white, size: 22),
           ],
         ),
       ),
@@ -134,49 +154,74 @@ class BannerCard extends StatelessWidget {
   }
 }
 
-class _BannerArt extends StatelessWidget {
-  const _BannerArt();
+class _ExamBanner extends StatelessWidget {
+  const _ExamBanner();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 76,
-      height: 76,
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            right: -10,
-            top: -10,
-            child: Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
-                shape: BoxShape.circle,
-              ),
-            ),
+    return GestureDetector(
+      onTap: () => context.push('/exam/selection'),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFF6366F1), Color(0xFF4F46E5)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
-          Positioned(
-            left: 10,
-            bottom: 8,
-            child: Transform.rotate(
-              angle: 0.2,
-              child: Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+        child: Row(
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.25),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Center(
+                child: FaIcon(
+                  FontAwesomeIcons.clipboardCheck,
+                  size: 26,
+                  color: Colors.white,
                 ),
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: 14),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    'নিজেকে যাচাই করো!',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    'কাস্টম পরীক্ষায় দক্ষতা বাড়াও',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.white70,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.arrow_forward_rounded,
+                color: Colors.white, size: 22),
+          ],
+        ),
       ),
     );
   }
