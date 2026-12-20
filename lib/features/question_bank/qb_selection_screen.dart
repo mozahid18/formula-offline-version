@@ -132,11 +132,12 @@ class _QbSelectionScreenState extends State<QbSelectionScreen> {
     });
   }
 
+  // ✅ FIXED: /books route removed → now goes to /home (book list inline)
   void _handleBackNavigation() {
     if (isChapterViewOpen) {
       _closeChapterView();
     } else {
-      context.go('/books');
+      context.go('/home');
     }
   }
 

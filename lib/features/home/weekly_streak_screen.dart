@@ -137,7 +137,8 @@ class _WeeklyStreakScreenState extends State<WeeklyStreakScreen> {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: () => context.go('/books'),
+              // ✅ FIXED: /books route removed → now goes to /home
+              onPressed: () => context.go('/home'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.blue.shade700,
                 foregroundColor: Colors.white,
