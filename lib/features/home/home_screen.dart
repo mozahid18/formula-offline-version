@@ -8,7 +8,8 @@ import '../question_bank/database.dart';
 import '../question_bank/selection_data.dart';
 import 'home_banners.dart';
 
-final localStreakProvider = FutureProvider<LocalStreakData>((ref) async {
+final localStreakProvider =
+    FutureProvider.autoDispose<LocalStreakData>((ref) async {
   return LocalStreakService.getData();
 });
 
@@ -85,7 +86,6 @@ class HomeScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // ── TOP BAR ──
                 Row(
                   children: [
                     const Expanded(
@@ -112,18 +112,12 @@ class HomeScreen extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 20),
-
-                // ── BANNER ──
                 BannerStrip(screenWidth: MediaQuery.of(context).size.width),
                 const SizedBox(height: 24),
-
-                // ── OFFLINE EXAM CARD ──
                 _OfflineExamCard(
                   onTap: () => context.push('/exam/selection'),
                 ),
                 const SizedBox(height: 28),
-
-                // ── QUESTION BANK SECTION ──
                 const Text(
                   'প্রশ্নব্যাংক',
                   style: TextStyle(
@@ -143,8 +137,6 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 14),
-
-                // ── BOOK LIST ──
                 booksAsync.when(
                   data: (books) {
                     if (books.isEmpty) {
@@ -217,7 +209,6 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-// ─── Streak pill ───
 class _StreakIconButton extends StatelessWidget {
   final int count;
   final bool active;
@@ -266,7 +257,6 @@ class _StreakIconButton extends StatelessWidget {
   }
 }
 
-// ─── Offline Exam Card ───
 class _OfflineExamCard extends StatelessWidget {
   final VoidCallback onTap;
   const _OfflineExamCard({required this.onTap});
@@ -341,7 +331,6 @@ class _OfflineExamCard extends StatelessWidget {
   }
 }
 
-// ─── Book Card (new design — no image) ───
 class _BookCard extends StatelessWidget {
   final OfflineBook book;
   final VoidCallback onTap;
@@ -349,7 +338,6 @@ class _BookCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Deterministic color from institute name
     const palette = [
       Color(0xFF6366F1),
       Color(0xFF10B981),

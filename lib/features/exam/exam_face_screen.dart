@@ -35,18 +35,12 @@ class _ExamFaceScreenState extends State<ExamFaceScreen> {
     super.dispose();
   }
 
-  // ──────────────────────────────────────────────────────────
-  // Ticker — 1 s interval
-  // ──────────────────────────────────────────────────────────
   void _startTicker() {
     _ticker?.cancel();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted || _submitted) return;
       if (widget.session.remainingSeconds <= 0) {
         _ticker?.cancel();
-        // If the confirm dialog is open, wait for the user to
-        // dismiss it. `_confirmSubmit` will auto-submit on
-        // dismissal if the timer has expired.
         if (!_dialogOpen) {
           _submit(auto: true);
         }
@@ -56,9 +50,6 @@ class _ExamFaceScreenState extends State<ExamFaceScreen> {
     });
   }
 
-  // ──────────────────────────────────────────────────────────
-  // Confirm dialog (Submit button tapped by user)
-  // ──────────────────────────────────────────────────────────
   Future<void> _confirmSubmit() async {
     if (_submitted || _dialogOpen) return;
 
@@ -104,22 +95,13 @@ class _ExamFaceScreenState extends State<ExamFaceScreen> {
     if (shouldSubmit == true) {
       await _submit();
     } else if (widget.session.remainingSeconds <= 0) {
-      // Timer expired while the dialog was open. Auto-submit now
-      // that the user has dismissed it.
       await _submit(auto: true);
     }
   }
 
-  // ──────────────────────────────────────────────────────────
-  // Actual submission (only reached when NO dialog is open)
-  // ──────────────────────────────────────────────────────────
   Future<void> _submit({bool auto = false}) async {
     if (_submitted) return;
-    if (_dialogOpen) {
-      // Safety: if somehow reached with dialog open, bail.
-      // Ticker path already guards this, but keep the invariant.
-      return;
-    }
+    if (_dialogOpen) return;
     setState(() => _submitted = true);
     _ticker?.cancel();
 
@@ -130,9 +112,11 @@ class _ExamFaceScreenState extends State<ExamFaceScreen> {
       timeTakenSeconds: timeTaken,
     );
 
-    // Record streak (fire-and-forget)
-    // ignore: unawaited_futures
-    LocalStreakService.recordActivity();
+    try {
+      await LocalStreakService.recordActivity();
+    } catch (e) {
+      debugPrint('Streak update failed: $e');
+    }
 
     if (!mounted) return;
     context.pushReplacement(
@@ -141,9 +125,6 @@ class _ExamFaceScreenState extends State<ExamFaceScreen> {
     );
   }
 
-  // ──────────────────────────────────────────────────────────
-  // Leave-exam confirmation
-  // ──────────────────────────────────────────────────────────
   Future<bool> _onWillPop() async {
     if (_submitted) return true;
     final shouldLeave = await showDialog<bool>(
@@ -195,7 +176,6 @@ class _ExamFaceScreenState extends State<ExamFaceScreen> {
         body: SafeArea(
           child: Column(
             children: [
-              // ── Top bar ──
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -285,8 +265,6 @@ class _ExamFaceScreenState extends State<ExamFaceScreen> {
                   ],
                 ),
               ),
-
-              // ── Questions ──
               Expanded(
                 child: ListView.builder(
                   padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
@@ -295,8 +273,6 @@ class _ExamFaceScreenState extends State<ExamFaceScreen> {
                       _buildQuestionCard(widget.session.questions[i], i),
                 ),
               ),
-
-              // ── Bottom submit ──
               Container(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
                 decoration: BoxDecoration(
